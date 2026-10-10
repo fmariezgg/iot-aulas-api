@@ -12,6 +12,7 @@ TDD: off (source: no project config); runner: `./mvnw test`.
 - [x] T4 Pagination: Pageable on list endpoints (default page 0, size 10, max 50), paged response DTO (commit 10f91b3)
 - [x] T5 Tests (MockMvc) for valid POST, invalid POST, page 0/1, different size (commit 07291d1)
 - [x] T6 Postman collection + README with Session 8 analysis answers (commit f7d61a3)
+- [x] T8 Review fixes: single source of pagination defaults (0badcb5), composite index on reading(device_id, recorded_at) (36a404b), JsonPath id parsing in tests (295ac6f), negative page + device validation tests (fd69ecd)
 - [ ] T7 Publish: public GitHub repo, push (needs user OK on push)
 
 ## Out of scope (roadmap in README)
@@ -22,3 +23,4 @@ Route: delegated writer (single writer for T1-T6).
 - `./mvnw -q test`: pass, 11 tests, 0 failures/errors (ApiIntegrationTest, MockMvc).
 - `./mvnw spring-boot:run` + curl on :9090: POST /api/buildings -> 201; GET ?page=0&size=1 -> paged JSON; invalid POST -> 400 with field errors; app stopped.
 - T7 pending (needs user OK to create repo and push).
+- T8: `./mvnw -q test`: pass after each commit; final run 14 tests, 0 failures/errors.
