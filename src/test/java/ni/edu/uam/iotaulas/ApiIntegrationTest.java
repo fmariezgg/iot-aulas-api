@@ -1,5 +1,6 @@
 package ni.edu.uam.iotaulas;
 
+import com.jayway.jsonpath.JsonPath;
 import ni.edu.uam.iotaulas.repository.BuildingRepository;
 import ni.edu.uam.iotaulas.repository.ClassroomRepository;
 import ni.edu.uam.iotaulas.repository.DeviceRepository;
@@ -190,6 +191,6 @@ class ApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         String body = result.getResponse().getContentAsString();
-        return Long.parseLong(body.replaceAll(".*\"id\":(\\d+).*", "$1"));
+        return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 }
