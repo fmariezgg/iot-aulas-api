@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import ni.edu.uam.iotaulas.dto.ClassroomRequest;
 import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ClassroomResponse;
+import ni.edu.uam.iotaulas.service.Pagination;
 import ni.edu.uam.iotaulas.service.ClassroomService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,8 @@ public class ClassroomController {
 
     @GetMapping
     public PageResponse<ClassroomResponse> list(@RequestParam(required = false) Long buildingId,
-                                                @RequestParam(defaultValue = "0") int page,
-                                                @RequestParam(defaultValue = "10") int size) {
+                                                @RequestParam(defaultValue = Pagination.DEFAULT_PAGE_PARAM) int page,
+                                                @RequestParam(defaultValue = Pagination.DEFAULT_SIZE_PARAM) int size) {
         return service.list(buildingId, page, size);
     }
 

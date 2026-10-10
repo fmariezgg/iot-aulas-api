@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ReadingRequest;
 import ni.edu.uam.iotaulas.dto.ReadingResponse;
+import ni.edu.uam.iotaulas.service.Pagination;
 import ni.edu.uam.iotaulas.service.ReadingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,8 +34,8 @@ public class ReadingController {
 
     @GetMapping
     public PageResponse<ReadingResponse> list(@PathVariable Long deviceId,
-                                              @RequestParam(defaultValue = "0") int page,
-                                              @RequestParam(defaultValue = "10") int size) {
+                                              @RequestParam(defaultValue = Pagination.DEFAULT_PAGE_PARAM) int page,
+                                              @RequestParam(defaultValue = Pagination.DEFAULT_SIZE_PARAM) int size) {
         return service.listByDevice(deviceId, page, size);
     }
 }

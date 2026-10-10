@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.BuildingRequest;
 import ni.edu.uam.iotaulas.dto.BuildingResponse;
+import ni.edu.uam.iotaulas.service.Pagination;
 import ni.edu.uam.iotaulas.service.BuildingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +32,8 @@ public class BuildingController {
     }
 
     @GetMapping
-    public PageResponse<BuildingResponse> list(@RequestParam(defaultValue = "0") int page,
-                                    @RequestParam(defaultValue = "10") int size) {
+    public PageResponse<BuildingResponse> list(@RequestParam(defaultValue = Pagination.DEFAULT_PAGE_PARAM) int page,
+                                    @RequestParam(defaultValue = Pagination.DEFAULT_SIZE_PARAM) int size) {
         return service.list(page, size);
     }
 

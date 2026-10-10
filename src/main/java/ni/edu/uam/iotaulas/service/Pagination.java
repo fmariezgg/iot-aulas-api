@@ -10,8 +10,13 @@ import org.springframework.data.domain.Sort;
  */
 public final class Pagination {
 
+    public static final int DEFAULT_PAGE = 0;
     public static final int DEFAULT_SIZE = 10;
     public static final int MAX_SIZE = 50;
+
+    // String forms for @RequestParam(defaultValue); compile-time constants derived from the ints above.
+    public static final String DEFAULT_PAGE_PARAM = "" + DEFAULT_PAGE;
+    public static final String DEFAULT_SIZE_PARAM = "" + DEFAULT_SIZE;
 
     private Pagination() {
     }
