@@ -57,3 +57,35 @@ error map, 400 malformed JSON, 404 not found).
 - MQTT listener (readings) and publisher (device commands)
 - OpenAPI / Swagger documentation
 - Commands, maintenance requests, schedules and users endpoints (entities already exist)
+
+## Postman
+
+Import `postman/iot-aulas-api.postman_collection.json` (base URL `http://localhost:9090`).
+Run the requests in order: valid POST, invalid POST, GET page 0, GET page 1, GET with a different size.
+Run the "Setup" request a few times first so the list has enough records to paginate.
+
+## Session 8 analysis (Spanish)
+
+**1. Que problema evito el uso de DTO?**
+Evita exponer las entidades JPA directamente en la API. Con DTO el contrato JSON queda
+desacoplado del modelo de base de datos: se pueden cambiar tablas o relaciones sin romper
+a los clientes, no se filtran campos internos (por ejemplo `password_hash` del usuario), se
+evitan referencias circulares y cargas perezosas al serializar, y el cliente solo puede
+enviar los campos permitidos (asi se previene el *mass assignment*). Ademas, las reglas de
+Bean Validation se definen sobre el DTO de entrada sin contaminar la entidad.
+
+**2. Responsabilidad de cada capa**
+- **Controller**: recibe la peticion HTTP, valida el DTO con `@Valid`, delega en el servicio y
+  devuelve el codigo de estado y el DTO de respuesta. No contiene logica de negocio.
+- **Service**: contiene las reglas de negocio (por ejemplo, verificar que el edificio exista
+  antes de crear un aula), convierte entre DTO y entidad, define las transacciones y lanza
+  excepciones de dominio (`NotFoundException`).
+- **Repository**: acceso a datos con Spring Data JPA; consulta y persiste entidades, y
+  resuelve la paginacion y el orden en la base de datos.
+
+**3. Ventaja de la paginacion**
+Evita cargar y transferir todos los registros en una sola respuesta. Reduce el consumo de
+memoria, el tiempo de respuesta y el ancho de banda, mantiene la API estable cuando la tabla
+crece (por ejemplo, miles de lecturas de sensores) y permite al cliente navegar por paginas
+con metadatos (`totalElements`, `totalPages`, `first`, `last`). Como la paginacion se
+delega al repositorio (`Pageable`), la base de datos solo devuelve las filas necesarias.

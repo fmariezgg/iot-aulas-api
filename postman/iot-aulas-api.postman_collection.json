@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "IoT Aulas API - Session 8 (DTOs + pagination)",
+    "description": "Mirrors Session 8 Activity 3: valid POST, invalid POST, GET page 0, GET page 1, GET with a different size. Run the collection in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9090"
+    },
+    {
+      "key": "page0Ids",
+      "value": "[]"
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup - create a building (run a few times so there are 5+ records)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/buildings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Building A\",\n  \"address\": \"Main Campus\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST valid building (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Returns the created building', () => { const b = pm.response.json(); pm.expect(b.id).to.be.a('number'); pm.expect(b.name).to.eql('Building B'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/buildings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Building B\",\n  \"address\": \"North Campus\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST invalid building (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Field errors are reported', () => { const e = pm.response.json().errors; pm.expect(e).to.have.property('name'); pm.expect(e).to.have.property('address'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/buildings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET buildings page 0, size 2 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Page 0 has at most 2 items', () => { const p = pm.response.json(); pm.expect(p.page).to.eql(0); pm.expect(p.content.length).to.be.at.most(2); pm.expect(p.first).to.be.true; });",
+              "pm.collectionVariables.set('page0Ids', JSON.stringify(pm.response.json().content.map(b => b.id)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/buildings?page=0&size=2"
+      }
+    },
+    {
+      "name": "GET buildings page 1, size 2 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Page 1 differs from page 0', () => { const p = pm.response.json(); const prev = JSON.parse(pm.collectionVariables.get('page0Ids') || '[]'); pm.expect(p.page).to.eql(1); p.content.forEach(b => pm.expect(prev).to.not.include(b.id)); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/buildings?page=1&size=2"
+      }
+    },
+    {
+      "name": "GET buildings page 0, size 1 (different size)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('size=1 returns exactly one item', () => { const p = pm.response.json(); pm.expect(p.size).to.eql(1); pm.expect(p.content.length).to.eql(1); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/buildings?page=0&size=1"
+      }
+    },
+    {
+      "name": "GET building by unknown id (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/buildings/999999"
+      }
+    }
+  ]
+}
