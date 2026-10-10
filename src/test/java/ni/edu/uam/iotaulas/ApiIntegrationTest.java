@@ -140,7 +140,29 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void unknownId_returns404() throws Exception {
+    void negativePage_returns400() throws Exception {
+        mockMvc.perform(get("/api/buildings?page=-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void invalidDevice_returns400WithFieldErrors() throws Exception {
+        mockMvc.perform(post("/api/devices").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.classroomId").exists())
+                .andExpect(jsonPath("$.errors.name").exists());
+    }
+
+    @Test
+    void deviceWithUnknownClassroom_returns404() throws Exception {
+        mockMvc.perform(post("/api/devices").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"classroomId\": 999, \"type\": \"TEMPERATURE\", \"name\": \"Sensor 1\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownId_returns404()throws Exception {
         mockMvc.perform(get("/api/buildings/999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/classrooms/999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/devices/999")).andExpect(status().isNotFound());
