@@ -7,10 +7,13 @@ import ni.edu.uam.iotaulas.model.Building;
 import ni.edu.uam.iotaulas.model.Classroom;
 import ni.edu.uam.iotaulas.repository.BuildingRepository;
 import ni.edu.uam.iotaulas.repository.ClassroomRepository;
+import ni.edu.uam.iotaulas.dto.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,11 +36,12 @@ public class ClassroomService {
         return toResponse(saved);
     }
 
-    public List<ClassroomResponse> list(Long buildingId) {
-        List<Classroom> found = buildingId == null
-                ? classrooms.findAll()
-                : classrooms.findByBuildingId(buildingId, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        return found.stream().map(this::toResponse).toList();
+    public PageResponse<ClassroomResponse> list(Long buildingId, int page, int size) {
+        Pageable pageable = Pagination.of(page, size, Sort.by("id"));
+        Page<Classroom> found = buildingId == null
+                ? classrooms.findAll(pageable)
+                : classrooms.findByBuildingId(buildingId, pageable);
+        return PageResponse.from(found, this::toResponse);
     }
 
     public ClassroomResponse get(Long id) {

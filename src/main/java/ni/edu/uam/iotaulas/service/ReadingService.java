@@ -1,5 +1,6 @@
 package ni.edu.uam.iotaulas.service;
 
+import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ReadingRequest;
 import ni.edu.uam.iotaulas.dto.ReadingResponse;
 import ni.edu.uam.iotaulas.exception.NotFoundException;
@@ -7,12 +8,11 @@ import ni.edu.uam.iotaulas.model.Device;
 import ni.edu.uam.iotaulas.model.Reading;
 import ni.edu.uam.iotaulas.repository.DeviceRepository;
 import ni.edu.uam.iotaulas.repository.ReadingRepository;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,10 +35,12 @@ public class ReadingService {
         return toResponse(saved);
     }
 
-    public List<ReadingResponse> listByDevice(Long deviceId) {
+    public PageResponse<ReadingResponse> listByDevice(Long deviceId, int page, int size) {
         findDevice(deviceId);
-        return readings.findByDeviceIdOrderByRecordedAtDescIdDesc(deviceId, Pageable.unpaged())
-                .getContent().stream().map(this::toResponse).toList();
+        // Newest first; the ordering lives in the repository method name.
+        return PageResponse.from(
+                readings.findByDeviceIdOrderByRecordedAtDescIdDesc(deviceId, Pagination.of(page, size, Sort.unsorted())),
+                this::toResponse);
     }
 
     private Device findDevice(Long deviceId) {

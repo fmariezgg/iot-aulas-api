@@ -1,6 +1,7 @@
 package ni.edu.uam.iotaulas.controller;
 
 import jakarta.validation.Valid;
+import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ReadingRequest;
 import ni.edu.uam.iotaulas.dto.ReadingResponse;
 import ni.edu.uam.iotaulas.service.ReadingService;
@@ -11,9 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/devices/{deviceId}/readings")
@@ -32,7 +32,9 @@ public class ReadingController {
     }
 
     @GetMapping
-    public List<ReadingResponse> list(@PathVariable Long deviceId) {
-        return service.listByDevice(deviceId);
+    public PageResponse<ReadingResponse> list(@PathVariable Long deviceId,
+                                              @RequestParam(defaultValue = "0") int page,
+                                              @RequestParam(defaultValue = "10") int size) {
+        return service.listByDevice(deviceId, page, size);
     }
 }

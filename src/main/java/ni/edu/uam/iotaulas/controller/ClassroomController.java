@@ -2,6 +2,7 @@ package ni.edu.uam.iotaulas.controller;
 
 import jakarta.validation.Valid;
 import ni.edu.uam.iotaulas.dto.ClassroomRequest;
+import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ClassroomResponse;
 import ni.edu.uam.iotaulas.service.ClassroomService;
 import org.springframework.http.HttpStatus;
@@ -13,8 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/classrooms")
@@ -32,8 +31,10 @@ public class ClassroomController {
     }
 
     @GetMapping
-    public List<ClassroomResponse> list(@RequestParam(required = false) Long buildingId) {
-        return service.list(buildingId);
+    public PageResponse<ClassroomResponse> list(@RequestParam(required = false) Long buildingId,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "10") int size) {
+        return service.list(buildingId, page, size);
     }
 
     @GetMapping("/{id}")

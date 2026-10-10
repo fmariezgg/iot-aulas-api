@@ -8,10 +8,11 @@ import ni.edu.uam.iotaulas.model.Device;
 import ni.edu.uam.iotaulas.model.DeviceStatus;
 import ni.edu.uam.iotaulas.repository.ClassroomRepository;
 import ni.edu.uam.iotaulas.repository.DeviceRepository;
+import ni.edu.uam.iotaulas.dto.PageResponse;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,8 +36,9 @@ public class DeviceService {
         return toResponse(saved);
     }
 
-    public List<DeviceResponse> list() {
-        return devices.findAll().stream().map(this::toResponse).toList();
+    public PageResponse<DeviceResponse> list(int page, int size) {
+        return PageResponse.from(
+                devices.findAll(Pagination.of(page, size, Sort.by("id"))), this::toResponse);
     }
 
     public DeviceResponse get(Long id) {

@@ -5,10 +5,11 @@ import ni.edu.uam.iotaulas.dto.BuildingResponse;
 import ni.edu.uam.iotaulas.exception.NotFoundException;
 import ni.edu.uam.iotaulas.model.Building;
 import ni.edu.uam.iotaulas.repository.BuildingRepository;
+import ni.edu.uam.iotaulas.dto.PageResponse;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -26,8 +27,9 @@ public class BuildingService {
         return toResponse(saved);
     }
 
-    public List<BuildingResponse> list() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public PageResponse<BuildingResponse> list(int page, int size) {
+        return PageResponse.from(
+                repository.findAll(Pagination.of(page, size, Sort.by("id"))), this::toResponse);
     }
 
     public BuildingResponse get(Long id) {
