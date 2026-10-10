@@ -1,0 +1,50 @@
+package ni.edu.uam.iotaulas.service;
+
+import ni.edu.uam.iotaulas.dto.DeviceRequest;
+import ni.edu.uam.iotaulas.dto.DeviceResponse;
+import ni.edu.uam.iotaulas.exception.NotFoundException;
+import ni.edu.uam.iotaulas.model.Classroom;
+import ni.edu.uam.iotaulas.model.Device;
+import ni.edu.uam.iotaulas.model.DeviceStatus;
+import ni.edu.uam.iotaulas.repository.ClassroomRepository;
+import ni.edu.uam.iotaulas.repository.DeviceRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional(readOnly = true)
+public class DeviceService {
+
+    private final DeviceRepository devices;
+    private final ClassroomRepository classrooms;
+
+    public DeviceService(DeviceRepository devices, ClassroomRepository classrooms) {
+        this.devices = devices;
+        this.classrooms = classrooms;
+    }
+
+    @Transactional
+    public DeviceResponse create(DeviceRequest request) {
+        Classroom classroom = classrooms.findById(request.classroomId())
+                .orElseThrow(() -> new NotFoundException("Classroom", request.classroomId()));
+        DeviceStatus status = request.status() != null ? request.status() : DeviceStatus.OFFLINE;
+        Device saved = devices.save(
+                new Device(classroom, request.type(), request.name(), request.mqttTopic(), status));
+        return toResponse(saved);
+    }
+
+    public List<DeviceResponse> list() {
+        return devices.findAll().stream().map(this::toResponse).toList();
+    }
+
+    public DeviceResponse get(Long id) {
+        return toResponse(devices.findById(id).orElseThrow(() -> new NotFoundException("Device", id)));
+    }
+
+    private DeviceResponse toResponse(Device d) {
+        return new DeviceResponse(d.getId(), d.getClassroom().getId(), d.getType(), d.getName(),
+                d.getMqttTopic(), d.getStatus());
+    }
+}
