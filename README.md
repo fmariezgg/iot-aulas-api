@@ -1,9 +1,19 @@
 # iot-aulas-api
 
+> Smart classrooms, one REST API: monitor sensors, track devices and keep every room under control.
+
 REST API to monitor and manage IoT devices installed in university classrooms
-(buildings, classrooms, devices, sensor readings). It is the base implementation of
-the project proposal in `docs/propuesta_iot_aulas.docx`, built while following the
-Session 8 guide (DTOs, Bean Validation and pagination).
+(buildings, classrooms, devices, sensor readings). Built with Spring Boot following the
+Session 8 guide: **DTOs with Bean Validation** and **pagination with Spring Data JPA**.
+
+## The idea in 30 seconds
+
+- **Problem:** classroom equipment (lights, AC, projectors, sensors) is managed by hand and nobody
+  sees what is happening in each room.
+- **Proposal:** devices publish telemetry (MQTT) to a Spring Boot backend that stores readings and
+  exposes them through a secured REST API for teachers, technicians and admins.
+- **This repo:** the API core: data model, layered architecture, DTO validation and pagination.
+  MQTT and JWT are next (see Roadmap).
 
 ## Stack
 
