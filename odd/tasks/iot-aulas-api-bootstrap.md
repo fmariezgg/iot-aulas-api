@@ -1,6 +1,6 @@
 # Feature: iot-aulas-api-bootstrap
 
-Objective: public Spring Boot repo implementing the base of `docs/propuesta_iot_aulas.docx` and the Session 8 guide (DTOs + pagination).
+Objective: public Spring Boot repo implementing the base of the IoT classrooms project proposal and the Session 8 guide (DTOs + pagination).
 
 Stack: Spring Boot 4.1.1, Java 17, Maven, Spring Data JPA, H2 (dev), package `ni.edu.uam.iotaulas`.
 TDD: off (source: no project config); runner: `./mvnw test`.
