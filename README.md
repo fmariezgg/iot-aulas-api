@@ -19,16 +19,36 @@ guía de la Sesión 8: **DTO con Bean Validation** y **paginación con Spring Da
 
 - Java 17, Maven (wrapper incluido)
 - Spring Boot 4.1.1 (Web, Validation, Data JPA)
-- Base de datos H2 en memoria (solo desarrollo; los datos se pierden al reiniciar)
+- PostgreSQL 16+ con migraciones versionadas de Flyway (el esquema ya no lo genera Hibernate)
+- Testcontainers para ejecutar las pruebas contra PostgreSQL real
 
 ## Ejecución
 
+Requisitos: Java 17 y Docker (para la base de datos local y para las pruebas).
+
 ```bash
-./mvnw spring-boot:run     # sirve en http://localhost:9090
-./mvnw test                # ejecuta las pruebas MockMvc
+docker compose up -d       # PostgreSQL 16 local (puerto 5432)
+./mvnw spring-boot:run     # sirve en http://localhost:9090 (perfil dev por defecto)
+./mvnw test                # pruebas MockMvc y de base de datos; requiere Docker en ejecución
 ```
 
-La consola de H2 está deshabilitada y el esquema se genera con `ddl-auto=update`.
+Flyway aplica las migraciones al arrancar y Hibernate solo valida el esquema (`ddl-auto=validate`).
+
+### Perfiles y configuración
+
+| Perfil | Uso | Conexión |
+|--------|-----|----------|
+| `dev` (por defecto) | Desarrollo local | `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` son opcionales: tienen valores de desarrollo que coinciden con `docker-compose.yml`. |
+| `prod` | Producción (`SPRING_PROFILES_ACTIVE=prod`) | `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` son obligatorias y no tienen valor por defecto. |
+
+Las credenciales nunca se versionan; en producción llegan por variables de entorno.
+
+## Base de datos
+
+El modelo tiene 14 tablas (edificios, aulas, dispositivos, lecturas particionadas por mes, último valor y
+agregados por hora, comandos, solicitudes de mantenimiento, horarios, alertas y auditoría). El diseño, las
+decisiones, la retención de datos y los supuestos de dimensionamiento están en
+[`docs/database.md`](docs/database.md). Las migraciones están en `src/main/resources/db/migration`.
 
 ## Endpoints
 
@@ -66,7 +86,9 @@ un mapa de errores por campo, 400 por JSON mal formado, 404 por recurso no encon
 - Autenticación y autorización con JWT / Spring Security
 - Listener MQTT (lecturas) y publicador (comandos a dispositivos)
 - Documentación OpenAPI / Swagger
-- Endpoints de comandos, solicitudes de mantenimiento, horarios y usuarios (las entidades ya existen)
+- Endpoints de comandos, solicitudes de mantenimiento, horarios, alertas y usuarios (las entidades y el esquema ya existen)
+- Reglas de servicio que SQL no expresa (rol del docente y del técnico, emisor de comandos activo)
+- Purga periódica de `audit_log`
 
 ## Postman
 
