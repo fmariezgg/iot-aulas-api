@@ -34,6 +34,24 @@ docker compose up -d       # PostgreSQL 16 local (puerto 5432)
 
 Flyway aplica las migraciones al arrancar y Hibernate solo valida el esquema (`ddl-auto=validate`).
 
+### Interfaz web y datos de demostración
+
+La aplicación sirve una interfaz web en español en `http://localhost:9090/` (archivos estáticos en
+`src/main/resources/static`, sin paso de compilación ni CDN). Para verla con datos de ejemplo:
+
+```bash
+SPRING_PROFILES_ACTIVE=dev,demo ./mvnw spring-boot:run
+```
+
+El perfil `demo` carga un campus de muestra (2 edificios, 5 aulas, 27 dispositivos, usuarios de cada rol,
+horarios, lecturas recientes, reglas de alerta, una alerta abierta, solicitudes de mantenimiento y comandos).
+Solo se ejecuta si la base está vacía y nunca en el perfil por defecto. Los usuarios de ejemplo comparten
+la contraseña `demo12345` (solo existe con el perfil `demo`).
+
+Todavía no hay inicio de sesión: la interfaz tiene un selector **Actuar como** (arriba a la derecha) que
+elige el usuario con el que se registran las acciones que lo requieren (crear solicitudes, emitir comandos,
+reconocer alertas). La autenticación con JWT sigue en la hoja de ruta.
+
 ### Perfiles y configuración
 
 | Perfil | Uso | Conexión |
@@ -52,19 +70,29 @@ decisiones, la retención de datos y los supuestos de dimensionamiento están en
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| POST | `/api/buildings` | Crear un edificio |
-| GET | `/api/buildings?page=0&size=10` | Listar edificios (paginado) |
-| GET | `/api/buildings/{id}` | Obtener un edificio |
-| POST | `/api/classrooms` | Crear un aula (requiere `buildingId`) |
-| GET | `/api/classrooms?page=0&size=10&buildingId=1` | Listar aulas (paginado, filtro opcional) |
-| GET | `/api/classrooms/{id}` | Obtener un aula |
-| POST | `/api/devices` | Crear un dispositivo (requiere `classroomId`) |
-| GET | `/api/devices?page=0&size=10` | Listar dispositivos (paginado) |
-| GET | `/api/devices/{id}` | Obtener un dispositivo |
-| POST | `/api/devices/{id}/readings` | Registrar una lectura de un dispositivo |
-| GET | `/api/devices/{id}/readings?page=0&size=10` | Listar lecturas, las más recientes primero (paginado) |
+Todas las rutas cuelgan de `/api`. Las listas son paginadas (ver abajo).
+
+| Recurso | Rutas |
+|---------|-------|
+| Edificios | `POST /buildings`, `GET /buildings`, `GET /buildings/{id}` |
+| Aulas | `POST /classrooms`, `GET /classrooms?buildingId=`, `GET /classrooms/{id}` |
+| Dispositivos | `POST /devices`, `GET /devices?classroomId=`, `GET /devices/{id}`, `PATCH /devices/{id}/status` (incluye `RETIRED`, auditado) |
+| Lecturas | `POST /devices/{id}/readings`, `GET /devices/{id}/readings` (más recientes primero), `GET /devices/{id}/latest` (valor actual por métrica) |
+| Catálogo de métricas | `GET /metric-types` |
+| Usuarios | `POST /users`, `GET /users?role=`, `GET /users/{id}`, `PATCH /users/{id}/active` |
+| Horarios | `POST /schedules`, `GET /schedules?classroomId=&teacherId=`, `DELETE /schedules/{id}` |
+| Mantenimiento | `POST /maintenance-requests`, `GET /maintenance-requests?status=&assignedTo=&classroomId=`, `PATCH /maintenance-requests/{id}/status`, `PATCH /maintenance-requests/{id}/assign` |
+| Comandos | `POST /commands`, `GET /commands?deviceId=&status=`, `PATCH /commands/{id}/status` |
+| Reglas de alerta | `POST /alert-rules`, `GET /alert-rules`, `PATCH /alert-rules/{id}/active` |
+| Alertas | `GET /alerts?open=&deviceId=`, `PATCH /alerts/{id}/acknowledge`, `PATCH /alerts/{id}/resolve` |
+| Panel | `GET /dashboard` |
+| Auditoría | `GET /audit-log?entityType=` |
+
+Reglas de negocio que valida la API (más allá de lo que expresa SQL): el docente de un horario debe ser un
+usuario activo con rol `TEACHER`; el técnico asignado, `TECHNICIAN`; quien emite un comando debe estar activo y
+el dispositivo ser un actuador no retirado; las transiciones de estado de comandos y solicitudes son válidas
+solo en el orden definido. Las alertas se evalúan dentro de la transacción que guarda la lectura y no se
+duplican mientras haya una abierta para la misma regla y dispositivo.
 
 Paginación: `page` vale 0 por defecto, `size` vale 10 por defecto y debe estar entre 1 y 50.
 Las respuestas de listas usan `{content, page, size, totalElements, totalPages, first, last}`.
@@ -78,17 +106,18 @@ controller  (solo HTTP y DTO, delega)
          -> model   (entidades JPA, nunca expuestas por la API)
 ```
 
-Los errores se manejan de forma centralizada en `GlobalExceptionHandler` (400 por validación con
-un mapa de errores por campo, 400 por JSON mal formado, 404 por recurso no encontrado).
+Los errores se manejan de forma centralizada en `GlobalExceptionHandler`: 400 por validación (con un mapa de
+errores por campo), 400 por JSON mal formado o por regla de negocio, 404 por recurso no encontrado y 409 por
+conflicto (duplicados o solapamientos). Cada error lleva una propiedad `code` estable (`VALIDATION`, `NOT_FOUND`,
+`CONFLICT`, `TEACHER_REQUIRED`, `INVALID_TRANSITION`…) que la interfaz traduce al español.
+
+La tabla `audit_log` se purga a diario según `app.audit.retention-days` (365 por defecto).
 
 ## Hoja de ruta (aún no implementado)
 
 - Autenticación y autorización con JWT / Spring Security
 - Listener MQTT (lecturas) y publicador (comandos a dispositivos)
 - Documentación OpenAPI / Swagger
-- Endpoints de comandos, solicitudes de mantenimiento, horarios, alertas y usuarios (las entidades y el esquema ya existen)
-- Reglas de servicio que SQL no expresa (rol del docente y del técnico, emisor de comandos activo)
-- Purga periódica de `audit_log`
 
 ## Postman
 

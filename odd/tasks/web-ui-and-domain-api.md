@@ -16,9 +16,10 @@ Entrega: push y merge requieren autorización del usuario (la anterior no se ext
 - [x] T5 (#14) Reglas y alertas con evaluación en la ingesta (7f72faa)
 - [x] T6 (#15) Panel, último valor, estado de dispositivo, auditoría y purga (0105adb)
 - [x] T7 (#16) Datos de demostración (perfil `demo`)
-- [ ] T8 (#17) Interfaz web
-- [ ] T9 Verificación de punta a punta en el navegador, README y documento de seguimiento
+- [x] T8 (#17) Interfaz web (f0e456a)
+- [x] T9 Verificación de punta a punta en el navegador, README y documento de seguimiento
 - [ ] T10 Documento de propuesta de interfaz con mockups (después, a pedido del usuario)
 
 ## Progreso / evidencia
 - T1-T7 (backend): `./mvnw test` ejecutado por el parent tras cada tarea; estado actual 99 pruebas, 0 fallos. Reglas de #5 implementadas en servicios: docente TEACHER activo, técnico TECHNICIAN activo, emisor de comandos activo, dispositivo ACTUATOR no RETIRED, dispositivo del aula. Errores de dominio con `code` estable (BusinessRuleException) para que la UI los traduzca. Alertas evaluadas en la transacción de ingesta, sin duplicar mientras haya una abierta. Se añadió `GET /api/metric-types` (la UI necesita el catálogo) y filtro `classroomId` en `GET /api/devices`. Purga de `audit_log` con `app.audit.retention-days` (365).
+- T8/T9 (UI): verificada en Chrome contra la app con perfil dev,demo (PostgreSQL 16 en Docker). 11 rutas renderizan sin errores de consola; flujos probados: horario solapado (409 -> mensaje en español), rango de horas inválido, usuario con datos inválidos y duplicado, alta de usuario (el selector "Actuar como" se refresca), reconocer y resolver alerta, lectura manual de 35 C -> valor actual + alerta nueva, comando con JSON inválido, comando creado y enviado, técnico asignado. Pendiente: T10 (documento de mockups), push/merge (requiere autorización).
