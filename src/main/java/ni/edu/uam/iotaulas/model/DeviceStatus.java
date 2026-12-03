@@ -1,5 +1,5 @@
 package ni.edu.uam.iotaulas.model;
 
 public enum DeviceStatus {
-    ONLINE, OFFLINE, MAINTENANCE
+    ONLINE, OFFLINE, MAINTENANCE, RETIRED
 }

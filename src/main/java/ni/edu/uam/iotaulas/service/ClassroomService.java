@@ -49,6 +49,6 @@ public class ClassroomService {
     }
 
     private ClassroomResponse toResponse(Classroom c) {
-        return new ClassroomResponse(c.getId(), c.getBuilding().getId(), c.getCode(), c.getFloor(), c.getCapacity());
+        return new ClassroomResponse(c.getId(), c.getBuilding().getId(), c.getCode(), c.getFloor(), c.getCapacity(), c.isActive());
     }
 }

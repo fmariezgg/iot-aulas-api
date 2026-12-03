@@ -10,7 +10,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "device")
@@ -38,6 +41,12 @@ public class Device {
     @Column(nullable = false, length = 20)
     private DeviceStatus status;
 
+    @Column(name = "last_seen_at")
+    private Instant lastSeenAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
     protected Device() {
     }
 
@@ -55,5 +64,15 @@ public class Device {
     public String getName() { return name; }
     public String getMqttTopic() { return mqttTopic; }
     public DeviceStatus getStatus() { return status; }
+    public Instant getLastSeenAt() { return lastSeenAt; }
+    public Instant getCreatedAt() { return createdAt; }
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
+
     public void setStatus(DeviceStatus status) { this.status = status; }
 }

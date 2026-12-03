@@ -47,6 +47,6 @@ public class DeviceService {
 
     private DeviceResponse toResponse(Device d) {
         return new DeviceResponse(d.getId(), d.getClassroom().getId(), d.getType(), d.getName(),
-                d.getMqttTopic(), d.getStatus());
+                d.getMqttTopic(), d.getStatus(), d.getLastSeenAt(), d.getCreatedAt());
     }
 }
