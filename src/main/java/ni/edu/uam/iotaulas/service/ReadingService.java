@@ -24,11 +24,14 @@ public class ReadingService {
     private final ReadingRepository readings;
     private final DeviceRepository devices;
     private final MetricTypeRepository metricTypes;
+    private final AlertEvaluator alertEvaluator;
 
-    public ReadingService(ReadingRepository readings, DeviceRepository devices, MetricTypeRepository metricTypes) {
+    public ReadingService(ReadingRepository readings, DeviceRepository devices, MetricTypeRepository metricTypes,
+                          AlertEvaluator alertEvaluator) {
         this.readings = readings;
         this.devices = devices;
         this.metricTypes = metricTypes;
+        this.alertEvaluator = alertEvaluator;
     }
 
     @Transactional
@@ -46,6 +49,8 @@ public class ReadingService {
         // recorded_at (which can be old for buffered readings or wrong/future for a bad device clock).
         // Device.status is deliberately untouched here.
         devices.touchLastSeen(deviceId, receivedAt);
+        // Same transaction: the reading and any alert it triggers are stored together.
+        alertEvaluator.evaluate(device, metric, request.value(), recordedAt);
         return toResponse(saved);
     }
 
