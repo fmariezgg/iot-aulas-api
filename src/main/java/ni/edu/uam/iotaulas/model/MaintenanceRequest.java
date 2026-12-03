@@ -93,6 +93,11 @@ public class MaintenanceRequest {
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getResolvedAt() { return resolvedAt; }
 
+    public void assign(AppUser technician, Instant now) {
+        this.assignedTo = technician;
+        this.updatedAt = now;
+    }
+
     /**
      * Moves the request to a new status. resolved_at is set only while the request is RESOLVED or CLOSED,
      * which is the rule the ck_mreq_resolved constraint enforces in the database.
