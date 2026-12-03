@@ -3,10 +3,13 @@ package ni.edu.uam.iotaulas.service;
 import ni.edu.uam.iotaulas.dto.PageResponse;
 import ni.edu.uam.iotaulas.dto.ReadingRequest;
 import ni.edu.uam.iotaulas.dto.ReadingResponse;
+import ni.edu.uam.iotaulas.exception.InvalidReadingException;
 import ni.edu.uam.iotaulas.exception.NotFoundException;
 import ni.edu.uam.iotaulas.model.Device;
+import ni.edu.uam.iotaulas.model.MetricType;
 import ni.edu.uam.iotaulas.model.Reading;
 import ni.edu.uam.iotaulas.repository.DeviceRepository;
+import ni.edu.uam.iotaulas.repository.MetricTypeRepository;
 import ni.edu.uam.iotaulas.repository.ReadingRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -20,18 +23,22 @@ public class ReadingService {
 
     private final ReadingRepository readings;
     private final DeviceRepository devices;
+    private final MetricTypeRepository metricTypes;
 
-    public ReadingService(ReadingRepository readings, DeviceRepository devices) {
+    public ReadingService(ReadingRepository readings, DeviceRepository devices, MetricTypeRepository metricTypes) {
         this.readings = readings;
         this.devices = devices;
+        this.metricTypes = metricTypes;
     }
 
     @Transactional
     public ReadingResponse create(Long deviceId, ReadingRequest request) {
         Device device = findDevice(deviceId);
+        String metric = request.metric().trim();
+        validateAgainstCatalog(metric, request.value());
         Instant recordedAt = request.recordedAt() != null ? request.recordedAt() : Instant.now();
         Reading saved = readings.save(
-                new Reading(device, request.metric(), request.value(), request.unit(), recordedAt));
+                new Reading(device, metric, request.value(), request.unit(), recordedAt));
         return toResponse(saved);
     }
 
@@ -41,6 +48,17 @@ public class ReadingService {
         return PageResponse.from(
                 readings.findByDeviceIdOrderByRecordedAtDescIdDesc(deviceId, Pagination.of(page, size, Sort.unsorted())),
                 this::toResponse);
+    }
+
+    // Strict exact match on the trimmed code: no case folding or aliases.
+    private void validateAgainstCatalog(String metric, double value) {
+        MetricType type = metricTypes.findById(metric)
+                .orElseThrow(() -> new InvalidReadingException("Unknown metric '" + metric + "'"));
+        boolean belowMin = type.getMinValid() != null && value < type.getMinValid();
+        boolean aboveMax = type.getMaxValid() != null && value > type.getMaxValid();
+        if (belowMin || aboveMax) {
+            throw new InvalidReadingException("Value " + value + " is out of range for metric '" + metric + "'");
+        }
     }
 
     private Device findDevice(Long deviceId) {
