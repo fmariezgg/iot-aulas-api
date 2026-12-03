@@ -56,6 +56,12 @@ public class MaintenanceRequest {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
     protected MaintenanceRequest() {
     }
 
@@ -71,6 +77,7 @@ public class MaintenanceRequest {
         this.status = status;
         this.priority = priority;
         this.createdAt = createdAt;
+        this.updatedAt = createdAt;
     }
 
     public Long getId() { return id; }
@@ -83,4 +90,21 @@ public class MaintenanceRequest {
     public RequestStatus getStatus() { return status; }
     public RequestPriority getPriority() { return priority; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public Instant getResolvedAt() { return resolvedAt; }
+
+    /**
+     * Moves the request to a new status. resolved_at is set only while the request is RESOLVED or CLOSED,
+     * which is the rule the ck_mreq_resolved constraint enforces in the database.
+     */
+    public void changeStatus(RequestStatus newStatus, Instant now) {
+        this.status = newStatus;
+        this.updatedAt = now;
+        boolean finished = newStatus == RequestStatus.RESOLVED || newStatus == RequestStatus.CLOSED;
+        if (!finished) {
+            this.resolvedAt = null;
+        } else if (this.resolvedAt == null) {
+            this.resolvedAt = now;
+        }
+    }
 }
