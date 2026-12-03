@@ -31,6 +31,9 @@ public class Classroom {
     @Column(nullable = false)
     private int capacity;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     protected Classroom() {
     }
 
@@ -46,4 +49,5 @@ public class Classroom {
     public String getCode() { return code; }
     public int getFloor() { return floor; }
     public int getCapacity() { return capacity; }
+    public boolean isActive() { return active; }
 }

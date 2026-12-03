@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -33,7 +35,8 @@ public class Command {
     @Column(nullable = false, length = 50)
     private String type;
 
-    @Column(length = 500)
+    // JSONB column; the attribute holds the raw JSON text.
+    @JdbcTypeCode(SqlTypes.JSON)
     private String payload;
 
     @Enumerated(EnumType.STRING)
@@ -42,6 +45,15 @@ public class Command {
 
     @Column(name = "issued_at", nullable = false)
     private Instant issuedAt;
+
+    @Column(name = "sent_at")
+    private Instant sentAt;
+
+    @Column(name = "acknowledged_at")
+    private Instant acknowledgedAt;
+
+    @Column(name = "error_message", length = 500)
+    private String errorMessage;
 
     protected Command() {
     }
@@ -62,4 +74,25 @@ public class Command {
     public String getPayload() { return payload; }
     public CommandStatus getStatus() { return status; }
     public Instant getIssuedAt() { return issuedAt; }
+    public Instant getSentAt() { return sentAt; }
+    public Instant getAcknowledgedAt() { return acknowledgedAt; }
+    public String getErrorMessage() { return errorMessage; }
+
+    /** The command was published to the broker. */
+    public void markSent(Instant at) {
+        this.status = CommandStatus.SENT;
+        this.sentAt = at;
+    }
+
+    /** The device confirmed the command. */
+    public void markAcknowledged(Instant at) {
+        this.status = CommandStatus.ACKNOWLEDGED;
+        this.acknowledgedAt = at;
+    }
+
+    /** The command could not be delivered or the device reported an error. */
+    public void markFailed(String reason) {
+        this.status = CommandStatus.FAILED;
+        this.errorMessage = reason;
+    }
 }

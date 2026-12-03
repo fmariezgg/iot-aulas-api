@@ -37,6 +37,6 @@ public class BuildingService {
     }
 
     private BuildingResponse toResponse(Building b) {
-        return new BuildingResponse(b.getId(), b.getName(), b.getAddress());
+        return new BuildingResponse(b.getId(), b.getName(), b.getAddress(), b.getCreatedAt());
     }
 }

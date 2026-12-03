@@ -10,20 +10,25 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
 class ApiIntegrationTest {
 
     @Autowired
@@ -37,10 +42,15 @@ class ApiIntegrationTest {
     private ClassroomRepository classrooms;
     @Autowired
     private BuildingRepository buildings;
+    @Autowired
+    private JdbcTemplate jdbc;
 
-    // The in-memory H2 database is shared by the whole test JVM, so start each test empty.
+    // The PostgreSQL container is shared by every test in the JVM, so start each test empty.
     @BeforeEach
     void cleanDatabase() {
+        // Derived telemetry tables reference device, so they go first.
+        jdbc.execute("DELETE FROM reading_hourly");
+        jdbc.execute("DELETE FROM reading_latest");
         readings.deleteAll();
         devices.deleteAll();
         classrooms.deleteAll();
@@ -201,6 +211,112 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/devices/" + deviceId + "/readings?page=1&size=2"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].value").value(21.0));
+    }
+
+    @Test
+    void duplicateBuildingName_returns409WithoutLeakingSql() throws Exception {
+        createBuilding("Building A");
+
+        mockMvc.perform(post("/api/buildings").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Building A\", \"address\": \"Other\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("The resource conflicts with an existing one"))
+                .andExpect(content().string(not(containsString("uq_building_name"))))
+                .andExpect(content().string(not(containsString("SQL"))));
+    }
+
+    @Test
+    void duplicateClassroomCode_returns409InSameBuildingButNotInAnother() throws Exception {
+        long first = createBuilding("Building 1");
+        long second = createBuilding("Building 2");
+        createClassroom(first, "A-101");
+
+        postJson("/api/classrooms", classroomJson(first, "A-101")).andExpect(status().isConflict());
+        postJson("/api/classrooms", classroomJson(second, "A-101")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void duplicateDeviceNameInClassroom_returns409() throws Exception {
+        long classroomId = createClassroom(createBuilding("Building 1"), "A-101");
+        createDevice(classroomId, "Sensor 1", null);
+
+        postJson("/api/devices", deviceJson(classroomId, "Sensor 1", null)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void duplicateMqttTopic_returns409() throws Exception {
+        long classroomId = createClassroom(createBuilding("Building 1"), "A-101");
+        createDevice(classroomId, "Sensor 1", "aulas/a101/temp");
+
+        postJson("/api/devices", deviceJson(classroomId, "Sensor 2", "aulas/a101/temp"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void unknownMetric_returns400() throws Exception {
+        long deviceId = createDeviceInNewClassroom();
+
+        postJson("/api/devices/" + deviceId + "/readings", "{\"metric\": \"radiation\", \"value\": 1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Unknown metric 'radiation'"));
+    }
+
+    @Test
+    void outOfRangeValue_returns400() throws Exception {
+        long deviceId = createDeviceInNewClassroom();
+
+        postJson("/api/devices/" + deviceId + "/readings", "{\"metric\": \"humidity\", \"value\": 150}")
+                .andExpect(status().isBadRequest());
+        postJson("/api/devices/" + deviceId + "/readings", "{\"metric\": \"temperature\", \"value\": -50}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void validReadingWithSeededMetric_returns201() throws Exception {
+        long deviceId = createDeviceInNewClassroom();
+
+        postJson("/api/devices/" + deviceId + "/readings",
+                "{\"metric\": \" humidity \", \"value\": 55.5, \"unit\": \"%\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.metric").value("humidity"))
+                .andExpect(jsonPath("$.value").value(55.5));
+    }
+
+    @Test
+    void newResponseFields_areExposed() throws Exception {
+        long classroomId = createClassroom(createBuilding("Building 1"), "A-101");
+        long deviceId = createDevice(classroomId, "Sensor 1", null);
+
+        mockMvc.perform(get("/api/devices/" + deviceId))
+                .andExpect(jsonPath("$.createdAt").exists())
+                .andExpect(jsonPath("$.status").value("OFFLINE"));
+        mockMvc.perform(get("/api/classrooms/" + classroomId))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions postJson(String url, String json) throws Exception {
+        return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private String classroomJson(long buildingId, String code) {
+        return "{\"buildingId\": " + buildingId + ", \"code\": \"" + code + "\", \"floor\": 1, \"capacity\": 30}";
+    }
+
+    private long createClassroom(long buildingId, String code) throws Exception {
+        return idOf(post("/api/classrooms"), classroomJson(buildingId, code));
+    }
+
+    private String deviceJson(long classroomId, String name, String topic) {
+        return "{\"classroomId\": " + classroomId + ", \"type\": \"TEMPERATURE\", \"name\": \"" + name + "\""
+                + (topic != null ? ", \"mqttTopic\": \"" + topic + "\"" : "") + "}";
+    }
+
+    private long createDevice(long classroomId, String name, String topic) throws Exception {
+        return idOf(post("/api/devices"), deviceJson(classroomId, name, topic));
+    }
+
+    private long createDeviceInNewClassroom() throws Exception {
+        return createDevice(createClassroom(createBuilding("Building 1"), "A-101"), "Sensor 1", null);
     }
 
     private long createBuilding(String name) throws Exception {

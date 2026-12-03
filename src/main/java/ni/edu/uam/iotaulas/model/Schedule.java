@@ -31,6 +31,9 @@ public class Schedule {
     @JoinColumn(name = "teacher_id", nullable = false)
     private AppUser teacher;
 
+    @Column(name = "course_name", length = 150)
+    private String courseName;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "day_of_week", nullable = false, length = 10)
     private DayOfWeek dayOfWeek;
@@ -45,8 +48,14 @@ public class Schedule {
     }
 
     public Schedule(Classroom classroom, AppUser teacher, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
+        this(classroom, teacher, null, dayOfWeek, startTime, endTime);
+    }
+
+    public Schedule(Classroom classroom, AppUser teacher, String courseName, DayOfWeek dayOfWeek,
+                    LocalTime startTime, LocalTime endTime) {
         this.classroom = classroom;
         this.teacher = teacher;
+        this.courseName = courseName;
         this.dayOfWeek = dayOfWeek;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -55,6 +64,7 @@ public class Schedule {
     public Long getId() { return id; }
     public Classroom getClassroom() { return classroom; }
     public AppUser getTeacher() { return teacher; }
+    public String getCourseName() { return courseName; }
     public DayOfWeek getDayOfWeek() { return dayOfWeek; }
     public LocalTime getStartTime() { return startTime; }
     public LocalTime getEndTime() { return endTime; }
