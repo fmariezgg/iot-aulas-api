@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
 class ApiIntegrationTest {
 
     @Autowired
@@ -38,7 +40,7 @@ class ApiIntegrationTest {
     @Autowired
     private BuildingRepository buildings;
 
-    // The in-memory H2 database is shared by the whole test JVM, so start each test empty.
+    // The PostgreSQL container is shared by every test in the JVM, so start each test empty.
     @BeforeEach
     void cleanDatabase() {
         readings.deleteAll();
