@@ -58,6 +58,11 @@ public class AppUser {
     public boolean isActive() { return active; }
     public Instant getCreatedAt() { return createdAt; }
 
+    /** Soft delete: users with history are deactivated, never removed. */
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
