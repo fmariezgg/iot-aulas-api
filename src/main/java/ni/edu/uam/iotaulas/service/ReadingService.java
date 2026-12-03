@@ -36,9 +36,16 @@ public class ReadingService {
         Device device = findDevice(deviceId);
         String metric = request.metric().trim();
         validateAgainstCatalog(metric, request.value());
-        Instant recordedAt = request.recordedAt() != null ? request.recordedAt() : Instant.now();
+        Instant receivedAt = Instant.now();
+        Instant recordedAt = request.recordedAt() != null ? request.recordedAt() : receivedAt;
         Reading saved = readings.save(
                 new Reading(device, metric, request.value(), request.unit(), recordedAt));
+        // Same transaction as the insert: the raw row and the derived "latest" row commit or roll back together.
+        readings.upsertLatest(deviceId, metric, request.value(), request.unit(), recordedAt);
+        // last_seen_at tracks when the server last heard from the device, so it uses the receive time, not
+        // recorded_at (which can be old for buffered readings or wrong/future for a bad device clock).
+        // Device.status is deliberately untouched here.
+        devices.touchLastSeen(deviceId, receivedAt);
         return toResponse(saved);
     }
 

@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -41,10 +42,15 @@ class ApiIntegrationTest {
     private ClassroomRepository classrooms;
     @Autowired
     private BuildingRepository buildings;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     // The PostgreSQL container is shared by every test in the JVM, so start each test empty.
     @BeforeEach
     void cleanDatabase() {
+        // Derived telemetry tables reference device, so they go first.
+        jdbc.execute("DELETE FROM reading_hourly");
+        jdbc.execute("DELETE FROM reading_latest");
         readings.deleteAll();
         devices.deleteAll();
         classrooms.deleteAll();
