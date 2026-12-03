@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
-@Table(name = "reading", indexes = @Index(name = "idx_reading_device_recorded_at", columnList = "device_id, recorded_at"))
+@Table(name = "reading", indexes = @Index(name = "idx_reading_device_recorded", columnList = "device_id, recorded_at"))
 public class Reading {
 
     @Id
