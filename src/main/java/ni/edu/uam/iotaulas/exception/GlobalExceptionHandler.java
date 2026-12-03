@@ -70,12 +70,13 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Unique violations (SQLState 23505) become 409. The detail is deliberately generic: the driver message
-     * contains table, constraint and value names that must not reach the client.
+     * Unique (SQLState 23505) and exclusion (23P01, e.g. overlapping schedule blocks) violations become 409.
+     * The detail is deliberately generic: the driver message contains table, constraint and value names
+     * that must not reach the client.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
-        if (isUniqueViolation(ex)) {
+        if (isConflictViolation(ex)) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.CONFLICT, "The resource conflicts with an existing one");
             problem.setTitle("Conflict");
@@ -87,9 +88,10 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    private static boolean isUniqueViolation(Throwable ex) {
+    private static boolean isConflictViolation(Throwable ex) {
         for (Throwable t = ex; t != null; t = t.getCause()) {
-            if (t instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+            if (t instanceof SQLException sql
+                    && ("23505".equals(sql.getSQLState()) || "23P01".equals(sql.getSQLState()))) {
                 return true;
             }
         }
