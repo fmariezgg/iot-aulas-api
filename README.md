@@ -1,80 +1,80 @@
 # iot-aulas-api
 
-> Smart classrooms, one REST API: monitor sensors, track devices and keep every room under control.
+> Aulas inteligentes, una sola API REST: monitorea sensores, controla dispositivos y mantén cada aula bajo control.
 
-REST API to monitor and manage IoT devices installed in university classrooms
-(buildings, classrooms, devices, sensor readings). Built with Spring Boot following the
-Session 8 guide: **DTOs with Bean Validation** and **pagination with Spring Data JPA**.
+API REST para monitorear y administrar dispositivos IoT instalados en aulas universitarias
+(edificios, aulas, dispositivos y lecturas de sensores). Construida con Spring Boot siguiendo la
+guía de la Sesión 8: **DTO con Bean Validation** y **paginación con Spring Data JPA**.
 
-## The idea in 30 seconds
+## La idea en 30 segundos
 
-- **Problem:** classroom equipment (lights, AC, projectors, sensors) is managed by hand and nobody
-  sees what is happening in each room.
-- **Proposal:** devices publish telemetry (MQTT) to a Spring Boot backend that stores readings and
-  exposes them through a secured REST API for teachers, technicians and admins.
-- **This repo:** the API core: data model, layered architecture, DTO validation and pagination.
-  MQTT and JWT are next (see Roadmap).
+- **Problema:** el equipamiento de las aulas (luces, aire acondicionado, proyectores, sensores) se
+  gestiona a mano y nadie ve lo que ocurre en cada aula.
+- **Propuesta:** los dispositivos publican telemetría (MQTT) a un backend Spring Boot que guarda las
+  lecturas y las expone mediante una API REST protegida para docentes, técnicos y administradores.
+- **Este repositorio:** el núcleo de la API: modelo de datos, arquitectura por capas, validación de
+  DTO y paginación. MQTT y JWT vienen después (ver Hoja de ruta).
 
-## Stack
+## Tecnologías
 
-- Java 17, Maven (wrapper included)
+- Java 17, Maven (wrapper incluido)
 - Spring Boot 4.1.1 (Web, Validation, Data JPA)
-- H2 in-memory database (development only, data is lost on restart)
+- Base de datos H2 en memoria (solo desarrollo; los datos se pierden al reiniciar)
 
-## Run
+## Ejecución
 
 ```bash
-./mvnw spring-boot:run     # serves on http://localhost:9090
-./mvnw test                # runs the MockMvc test suite
+./mvnw spring-boot:run     # sirve en http://localhost:9090
+./mvnw test                # ejecuta las pruebas MockMvc
 ```
 
-The H2 console is disabled and the schema is generated with `ddl-auto=update`.
+La consola de H2 está deshabilitada y el esquema se genera con `ddl-auto=update`.
 
 ## Endpoints
 
-| Method | Path | Description |
+| Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/api/buildings` | Create a building |
-| GET | `/api/buildings?page=0&size=10` | List buildings (paginated) |
-| GET | `/api/buildings/{id}` | Get a building |
-| POST | `/api/classrooms` | Create a classroom (needs `buildingId`) |
-| GET | `/api/classrooms?page=0&size=10&buildingId=1` | List classrooms (paginated, optional filter) |
-| GET | `/api/classrooms/{id}` | Get a classroom |
-| POST | `/api/devices` | Create a device (needs `classroomId`) |
-| GET | `/api/devices?page=0&size=10` | List devices (paginated) |
-| GET | `/api/devices/{id}` | Get a device |
-| POST | `/api/devices/{id}/readings` | Register a reading for a device |
-| GET | `/api/devices/{id}/readings?page=0&size=10` | List readings, newest first (paginated) |
+| POST | `/api/buildings` | Crear un edificio |
+| GET | `/api/buildings?page=0&size=10` | Listar edificios (paginado) |
+| GET | `/api/buildings/{id}` | Obtener un edificio |
+| POST | `/api/classrooms` | Crear un aula (requiere `buildingId`) |
+| GET | `/api/classrooms?page=0&size=10&buildingId=1` | Listar aulas (paginado, filtro opcional) |
+| GET | `/api/classrooms/{id}` | Obtener un aula |
+| POST | `/api/devices` | Crear un dispositivo (requiere `classroomId`) |
+| GET | `/api/devices?page=0&size=10` | Listar dispositivos (paginado) |
+| GET | `/api/devices/{id}` | Obtener un dispositivo |
+| POST | `/api/devices/{id}/readings` | Registrar una lectura de un dispositivo |
+| GET | `/api/devices/{id}/readings?page=0&size=10` | Listar lecturas, las más recientes primero (paginado) |
 
-Pagination: `page` defaults to 0, `size` defaults to 10 and must be between 1 and 50.
-List responses use `{content, page, size, totalElements, totalPages, first, last}`.
+Paginación: `page` vale 0 por defecto, `size` vale 10 por defecto y debe estar entre 1 y 50.
+Las respuestas de listas usan `{content, page, size, totalElements, totalPages, first, last}`.
 
-## Architecture
+## Arquitectura
 
 ```
-controller  (HTTP + DTOs only, delegates)
-   -> service     (entity <-> DTO mapping, business rules, 404 on missing parents)
+controller  (solo HTTP y DTO, delega)
+   -> service     (mapeo entidad <-> DTO, reglas de negocio, 404 si falta un padre)
       -> repository (Spring Data JPA)
-         -> model   (JPA entities, never exposed by the API)
+         -> model   (entidades JPA, nunca expuestas por la API)
 ```
 
-Errors are handled centrally by `GlobalExceptionHandler` (400 validation with a field
-error map, 400 malformed JSON, 404 not found).
+Los errores se manejan de forma centralizada en `GlobalExceptionHandler` (400 por validación con
+un mapa de errores por campo, 400 por JSON mal formado, 404 por recurso no encontrado).
 
-## Roadmap (not implemented yet)
+## Hoja de ruta (aún no implementado)
 
-- Authentication and authorization with JWT / Spring Security
-- MQTT listener (readings) and publisher (device commands)
-- OpenAPI / Swagger documentation
-- Commands, maintenance requests, schedules and users endpoints (entities already exist)
+- Autenticación y autorización con JWT / Spring Security
+- Listener MQTT (lecturas) y publicador (comandos a dispositivos)
+- Documentación OpenAPI / Swagger
+- Endpoints de comandos, solicitudes de mantenimiento, horarios y usuarios (las entidades ya existen)
 
 ## Postman
 
-Import `postman/iot-aulas-api.postman_collection.json` (base URL `http://localhost:9090`).
-Run the requests in order: valid POST, invalid POST, GET page 0, GET page 1, GET with a different size.
-Run the "Setup" request a few times first so the list has enough records to paginate.
+Importa `postman/iot-aulas-api.postman_collection.json` (URL base `http://localhost:9090`).
+Ejecuta las peticiones en orden: POST válido, POST inválido, GET página 0, GET página 1, GET con otro tamaño.
+Ejecuta antes la petición "Setup" varias veces para que la lista tenga suficientes registros que paginar.
 
-## Session 8 analysis (Spanish)
+## Análisis de la Sesión 8
 
 **1. Que problema evito el uso de DTO?**
 Evita exponer las entidades JPA directamente en la API. Con DTO el contrato JSON queda
