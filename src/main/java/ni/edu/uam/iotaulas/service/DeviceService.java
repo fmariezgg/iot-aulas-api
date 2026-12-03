@@ -20,10 +20,20 @@ public class DeviceService {
 
     private final DeviceRepository devices;
     private final ClassroomRepository classrooms;
+    private final AuditService audit;
 
-    public DeviceService(DeviceRepository devices, ClassroomRepository classrooms) {
+    public DeviceService(DeviceRepository devices, ClassroomRepository classrooms, AuditService audit) {
         this.devices = devices;
         this.classrooms = classrooms;
+        this.audit = audit;
+    }
+
+    @Transactional
+    public DeviceResponse changeStatus(Long id, DeviceStatus status) {
+        Device device = devices.findById(id).orElseThrow(() -> new NotFoundException("Device", id));
+        device.setStatus(status);
+        audit.record(null, "DEVICE_STATUS_CHANGED", "device", id, "status", status.name());
+        return toResponse(device);
     }
 
     @Transactional
@@ -36,9 +46,10 @@ public class DeviceService {
         return toResponse(saved);
     }
 
-    public PageResponse<DeviceResponse> list(int page, int size) {
-        return PageResponse.from(
-                devices.findAll(Pagination.of(page, size, Sort.by("id"))), this::toResponse);
+    public PageResponse<DeviceResponse> list(Long classroomId, int page, int size) {
+        var pageable = Pagination.of(page, size, Sort.by("id"));
+        return PageResponse.from(classroomId == null
+                ? devices.findAll(pageable) : devices.findByClassroomId(classroomId, pageable), this::toResponse);
     }
 
     public DeviceResponse get(Long id) {

@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
+    long countByActiveTrue();
+
     Page<AppUser> findByRole(Role role, Pageable pageable);
 }
