@@ -73,4 +73,8 @@ public class AlertRule {
     public AlertSeverity getSeverity() { return severity; }
     public boolean isActive() { return active; }
     public AppUser getCreatedBy() { return createdBy; }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 }

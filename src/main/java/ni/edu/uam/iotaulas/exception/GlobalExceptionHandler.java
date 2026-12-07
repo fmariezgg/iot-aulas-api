@@ -28,6 +28,7 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Request validation failed");
         problem.setTitle("Invalid request");
+        problem.setProperty("code", "VALIDATION");
         problem.setProperty("errors", errors);
         return problem;
     }
@@ -59,6 +60,16 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleNotFound(NotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Resource not found");
+        problem.setProperty("code", "NOT_FOUND");
+        return problem;
+    }
+
+    /** Domain rule violations carry a stable {@code code} so clients can show a translated message. */
+    @ExceptionHandler(BusinessRuleException.class)
+    public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Business rule violated");
+        problem.setProperty("code", ex.getCode());
         return problem;
     }
 
@@ -80,6 +91,7 @@ public class GlobalExceptionHandler {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.CONFLICT, "The resource conflicts with an existing one");
             problem.setTitle("Conflict");
+            problem.setProperty("code", "CONFLICT");
             return problem;
         }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
